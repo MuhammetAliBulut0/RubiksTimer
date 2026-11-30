@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Rekorlara Karşı Sen · 3x3 Zekâ Küpü Zamanlayıcısı</title>
+<meta name="description" content="Küpünü çöz, süreni 1982'den bugüne dünya rekorlarıyla karşılaştır.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'><rect width='30' height='30' rx='6' fill='%230F172A'/><g fill='%23FFD500'><rect x='4' y='4' width='6' height='6' rx='1'/><rect x='12' y='4' width='6' height='6' rx='1'/><rect x='20' y='4' width='6' height='6' rx='1'/><rect x='4' y='12' width='6' height='6' rx='1'/><rect x='12' y='12' width='6' height='6' rx='1'/><rect x='20' y='12' width='6' height='6' rx='1'/><rect x='4' y='20' width='6' height='6' rx='1'/><rect x='12' y='20' width='6' height='6' rx='1'/><rect x='20' y='20' width='6' height='6' rx='1'/></g></svg>">
+<style>
+  :root{
+    --bg:#0F172A; --panel:#16213A; --panel2:#1E293B; --line:#334155;
+    --fg:#F8FAFC; --muted:#94A3B8; --yellow:#FFD500; --blue:#3B82F6; --green:#10B981; --orange:#FF7A1A;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+  .wrap{max-width:880px;margin:0 auto;padding:28px 20px 40px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+  .logo{width:44px;height:44px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;flex:none}
+  .logo i{background:var(--yellow);border-radius:3px}
+  .logo i:nth-child(2),.logo i:nth-child(6){background:var(--blue)}
+  .logo i:nth-child(4),.logo i:nth-child(8){background:var(--green)}
+  .logo i:nth-child(9){background:var(--orange)}
+  h1{font-size:26px;margin:0;letter-spacing:-.3px}
+  .sub{color:var(--muted);font-size:14px;margin-top:3px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+  .scramble-label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .scramble{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:22px;line-height:1.5;word-spacing:6px;color:var(--fg)}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--fg);border-radius:10px;padding:8px 14px;font-size:14px}
+  button:hover{border-color:var(--muted)}
+  .linkbtn{background:none;border:none;color:var(--muted);padding:0;font-size:12px;text-transform:none;letter-spacing:0;text-decoration:underline}
+  #pad{margin:18px 0;user-select:none;-webkit-user-select:none;touch-action:none;text-align:center;
+    padding:46px 10px 40px;border-radius:16px;background:var(--panel);border:1px solid var(--line);cursor:pointer;transition:border-color .15s}
+  #time{font-size:min(26vw,150px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-3px;line-height:1}
+  #time.ready{color:var(--green)}
+  #time.holding{color:var(--yellow)}
+  #time.inspect{color:var(--orange)}
+  #hint{color:var(--muted);margin-top:16px;font-size:15px}
+  #penalty{color:var(--orange);font-weight:700;margin-top:8px;min-height:20px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .toggle{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;cursor:pointer}
+  .toggle input{accent-color:var(--yellow);width:16px;height:16px}
+  #result{display:none;margin-top:4px}
+  #result h2{margin:0 0 6px;font-size:22px}
+  .big{color:var(--yellow)}
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+  .fact{background:var(--panel2);border-radius:12px;padding:14px;border-left:4px solid var(--yellow)}
+  .fact:nth-child(2){border-left-color:var(--blue)}
+  .fact:nth-child(3){border-left-color:var(--green)}
+  .fact b{display:block;font-size:22px;margin-bottom:4px}
+  .fact span{color:var(--muted);font-size:13px;line-height:1.4}
+  svg text{font-family:inherit}
+  .history{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{background:var(--panel2);border-radius:999px;padding:5px 12px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .chip.best{color:var(--bg);background:var(--yellow);font-weight:700}
+  details{margin-top:18px}
+  summary{cursor:pointer;color:var(--fg);font-weight:600}
+  .notation{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:12px}
+  .notation div{background:var(--panel2);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--muted)}
+  .notation b{color:var(--yellow);font-size:18px;margin-right:6px}
+  footer{margin-top:28px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  footer a{color:var(--fg)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+  @media (max-width:640px){ .facts{grid-template-columns:1fr} .scramble{font-size:18px} h1{font-size:22px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div>
+      <h1>Rekorlara Karşı Sen</h1>
+      <div class="sub">Küpünü çöz, süreni 1982'den bugüne dünya rekorlarıyla karşılaştır.</div>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="scramble-label">
+      <span>1 · Küpünü bu diziyle karıştır (beyaz üstte, yeşil önde)</span>
+      <button class="linkbtn" id="newScramble">Yeni dizi</button>
+    </div>
+    <div class="scramble" id="scramble"></div>
+  </div>
+
+  <div id="pad" aria-live="polite">
+    <div id="time">0.00</div>
+    <div id="penalty"></div>
+    <div id="hint"></div>
+  </div>
+
+  <div class="row" style="justify-content:space-between">
+    <label class="toggle"><input type="checkbox" id="inspectToggle" checked> 15 saniye inceleme süresi (yarışma kuralı)</label>
+    <div class="row">
+      <button id="resetBtn">Sıfırla</button>
+    </div>
+  </div>
+
+  <div id="result" class="card" style="margin-top:18px">
+    <h2 id="headline"></h2>
+    <div class="sub" id="subline"></div>
+    <div class="facts">
+      <div class="fact"><b id="f1"></b><span id="f1t"></span></div>
+      <div class="fact"><b id="f2"></b><span id="f2t"></span></div>
+      <div class="fact"><b id="f3"></b><span id="f3t"></span></div>
+    </div>
+    <svg id="chart" viewBox="0 0 820 300" width="100%" role="img" aria-label="Dünya rekorunun gelişimi ve senin süren"></svg>
+    <div class="row" style="margin-top:12px;justify-content:space-between">
+      <div class="history" id="history"></div>
+      <button id="shareBtn">Sonucu kopyala</button>
+    </div>
+  </div>
+
+  <details>
+    <summary>Harfler ne anlama geliyor?</summary>
+    <div class="notation">
+      <div><b>U</b>Üst katman, önden bakınca sola</div>
+      <div><b>D</b>Alt katman, önden bakınca sağa</div>
+      <div><b>R</b>Sağ katman yukarı</div>
+      <div><b>L</b>Sol katman aşağı</div>
+      <div><b>F</b>Ön yüz saat yönünde</div>
+      <div><b>B</b>Arka yüz, arkadan bakınca saat yönünde</div>
+      <div><b>'</b>Kesme işareti: ters yönde 90°</div>
+      <div><b>2</b>180°, yani iki kez çevir</div>
+    </div>
+  </details>
+
+  <footer>
+    <span>Hazırlayan: Muhammet Ali Bulut</span>
+    <a href="#" id="articleLink" target="_blank" rel="noopener">Hikâyenin tamamı: "2.51 Saniye" yazısını oku →</a>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== Ayarlar =====
+const ARTICLE_URL = "#"; // Medium yazısı yayınlanınca linkini buraya yapıştır
+const SITE_URL = location.href.split("#")[0];
+
+// ===== Dünya rekorları (3x3 tekli) =====
+const WR = [
+ ["1982-06-05",22.95,"Minh Thai"],["2003-08-23",16.71,"Dan Knights"],["2003-08-23",16.53,"Jess Bonde"],
+ ["2004-01-24",15.07,"Shotaro Makisumi"],["2004-01-24",14.76,"Shotaro Makisumi"],["2004-04-03",13.93,"Shotaro Makisumi"],
+ ["2004-04-03",12.11,"Shotaro Makisumi"],["2005-10-16",11.75,"Jean Pons"],["2006-01-14",11.13,"Leyan Lo"],
+ ["2006-08-04",10.48,"Toby Mao"],["2007-02-24",10.36,"Edouard Chambon"],["2007-05-05",9.86,"Thibaut Jacquinot"],
+ ["2007-10-13",9.77,"Erik Akkersdijk"],["2007-11-24",9.55,"Ron van Bruchem"],["2008-02-23",9.18,"Edouard Chambon"],
+ ["2008-05-05",8.72,"Yu Nakajima"],["2008-07-12",7.08,"Erik Akkersdijk"],["2010-11-13",7.03,"Feliks Zemdegs"],
+ ["2010-11-13",6.77,"Feliks Zemdegs"],["2011-01-29",6.65,"Feliks Zemdegs"],["2011-05-07",6.24,"Feliks Zemdegs"],
+ ["2011-06-25",6.18,"Feliks Zemdegs"],["2011-06-25",5.66,"Feliks Zemdegs"],["2013-03-02",5.55,"Mats Valk"],
+ ["2015-04-25",5.25,"Collin Burns"],["2015-11-21",4.90,"Lucas Etter"],["2016-11-05",4.74,"Mats Valk"],
+ ["2016-12-11",4.73,"Feliks Zemdegs"],["2017-09-02",4.69,"Patrick Ponce"],["2017-10-28",4.59,"SeungBeom Cho"],
+ ["2018-05-06",4.22,"Feliks Zemdegs"],["2018-11-24",3.47,"Yusheng Du"],["2023-06-11",3.13,"Max Park"],
+ ["2025-02-15",3.08,"Yiheng Wang"],["2025-04-15",3.05,"Xuanyi Geng"],["2026-02-08",2.76,"Teodor Zajder"],
+ ["2026-10-06",2.51,"Xuanyi Geng"]
+].map(([d,t,n])=>({d:new Date(d),t,n}));
+const CURRENT = WR[WR.length-1];
+// O yıl rekortmen olabileceğin en son rekor: süren hâlâ ondan hızlıysa
+function lastBeaten(t){ let b=null; for(const r of WR){ if(t<r.t) b=r; } return b; }
+const ROBOT = 0.103;
+
+// ===== Karıştırma dizisi =====
+const FACES = ["U","D","R","L","F","B"], AXIS = {U:0,D:0,R:1,L:1,F:2,B:2}, MODS = ["","'","2"];
+function makeScramble(n=20){
+  const out=[]; let last=null, prev=null;
+  while(out.length<n){
+    const f = FACES[Math.floor(Math.random()*6)];
+    if(f===last) continue;
+    if(last && prev && AXIS[f]===AXIS[last] && AXIS[last]===AXIS[prev]) continue;
+    out.push(f+MODS[Math.floor(Math.random()*3)]); prev=last; last=f;
+  }
+  return out.join("  ");
+}
+const scrambleEl=document.getElementById("scramble");
+function newScramble(){ scrambleEl.textContent = makeScramble(); }
+
+// ===== Zamanlayıcı durumu =====
+// idle -> (inspection) -> holding -> ready -> running -> done
+let state="idle", t0=0, raf=0, holdTimer=0, inspectStart=0, penalty="", lastScramble="";
+const timeEl=document.getElementById("time"), hintEl=document.getElementById("hint"),
+      penEl=document.getElementById("penalty"), pad=document.getElementById("pad"),
+      inspectToggle=document.getElementById("inspectToggle");
+const isTouch = matchMedia("(pointer:coarse)").matches;
+const KEY = isTouch ? "ekrana" : "boşluk tuşuna";
+
+function setHint(){
+  const h = {
+    idle: inspectToggle.checked ? `İnceleme süresini başlatmak için ${KEY} bas.` : `${isTouch?"Ekrana":"Boşluk tuşuna"} basılı tut, yeşil olunca bırak ve çözmeye başla.`,
+    inspect: `Küpü incele. Hazır olunca ${KEY} basılı tut, yeşil olunca bırak.`,
+    holding: "Biraz daha tut…",
+    ready: "Bırak ve başla!",
+    running: `Bitince ${KEY} bas.`,
+    done: `Yeni deneme için ${KEY} basılı tut.`
+  }[state];
+  hintEl.textContent = h;
+}
+function fmt(s){ return s>=60 ? Math.floor(s/60)+":"+(s%60).toFixed(2).padStart(5,"0") : s.toFixed(2); }
+
+function tickInspect(){
+  const el=(performance.now()-inspectStart)/1000, left=15-el;
+  if(state==="inspect"||state==="holding"||state==="ready"){
+    if(state==="inspect") timeEl.textContent = left>0 ? Math.ceil(left) : (left>-2 ? "+2" : "DNF");
+    penalty = left>0 ? "" : (left>-2 ? "+2" : "DNF");
+    penEl.textContent = penalty==="+2" ? "15 saniye doldu: +2 saniye ceza" : penalty==="DNF" ? "17 saniye doldu: geçersiz (DNF)" : "";
+    raf=requestAnimationFrame(tickInspect);
+  }
+}
+function tickRun(){
+  if(state!=="running") return;
+  timeEl.textContent = fmt((performance.now()-t0)/1000);
+  raf=requestAnimationFrame(tickRun);
+}
+function press(){
+  if(state==="running"){ stop(); return; }
+  if(state==="idle"||state==="done"){
+    if(inspectToggle.checked && state==="idle"){ startInspect(); return; }
+    if(inspectToggle.checked && state==="done"){ resetToIdle(); startInspect(); return; }
+    beginHold(); return;
+  }
+  if(state==="inspect"){ beginHold(); }
+}
+function release(){
+  if(state==="holding"){ clearTimeout(holdTimer); state = inspectToggle.checked ? "inspect" : (timeEl.dataset.done ? "done":"idle"); timeEl.className = state==="inspect"?"inspect":""; setHint(); return; }
+  if(state==="ready"){ start(); }
+}
+function startInspect(){
+  state="inspect"; penalty=""; penEl.textContent=""; timeEl.className="inspect";
+  inspectStart=performance.now(); setHint(); cancelAnimationFrame(raf); tickInspect();
+}
+function beginHold(){
+  state="holding"; timeEl.className="holding"; setHint();
+  holdTimer=setTimeout(()=>{ if(state==="holding"){ state="ready"; timeEl.className="ready"; if(!inspectToggle.checked) timeEl.textContent="0.00"; setHint(); } }, 400);
+}
+function start(){
+  cancelAnimationFrame(raf);
+  if(!inspectToggle.checked) penalty="";
+  state="running"; timeEl.className=""; t0=performance.now(); lastScramble=scrambleEl.textContent; setHint(); tickRun();
+}
+function stop(){
+  const raw=(performance.now()-t0)/1000; cancelAnimationFrame(raf);
+  state="done"; timeEl.dataset.done="1";
+  const final = penalty==="DNF" ? null : raw + (penalty==="+2"?2:0);
+  timeEl.textContent = final===null ? "DNF" : fmt(final);
+  setHint(); showResult(final, raw); newScramble();
+}
+function resetToIdle(){
+  cancelAnimationFrame(raf); clearTimeout(holdTimer);
+  state="idle"; penalty=""; penEl.textContent=""; timeEl.className=""; timeEl.textContent="0.00"; delete timeEl.dataset.done; setHint();
+}
+
+// Klavye
+document.addEventListener("keydown",e=>{
+  if(e.code==="Space"){ e.preventDefault(); if(e.repeat) return; press(); }
+  else if(state==="running"){ stop(); }
+});
+document.addEventListener("keyup",e=>{ if(e.code==="Space"){ e.preventDefault(); release(); } });
+// Dokunma / fare (sadece büyük alan)
+pad.addEventListener("pointerdown",e=>{ e.preventDefault(); press(); });
+pad.addEventListener("pointerup",e=>{ e.preventDefault(); release(); });
+pad.addEventListener("pointerleave",()=>{ if(state==="holding"||state==="ready") release(); });
+
+// ===== Sonuç =====
+function lsGet(){ try{ return JSON.parse(localStorage.getItem("rks_times")||"[]"); }catch(e){ return []; } }
+function lsSet(v){ try{ localStorage.setItem("rks_times", JSON.stringify(v)); }catch(e){} }
+
+function showResult(t, raw){
+  const box=document.getElementById("result"); box.style.display="block";
+  const H=document.getElementById("headline"), S=document.getElementById("subline");
+  let msg="", sub="";
+  if(t===null){
+    H.innerHTML = "İnceleme süresi aşıldı (DNF)";
+    S.textContent = "Yarışma kurallarında 17 saniyeyi geçen inceleme geçersiz sayılır. Bir daha dene!";
+    fill("–","—","–","—","–","—"); drawChart(null); return;
+  }
+  // geçtiğin en eski rekor
+  const beaten = lastBeaten(t);
+  if(!beaten){
+    msg = `<span class="big">${fmt(t)} sn.</span> 1982'deki ilk dünya rekoruna ${fmt(t-WR[0].t)} sn kaldı.`;
+    sub = "Minh Thai bu rekoru 22.95 saniyeyle kırdı ve rekor tam 21 yıl kimse tarafından geçilemedi.";
+  } else if(t<CURRENT.t){
+    msg = `<span class="big">${fmt(t)} sn.</span> Bu bir dünya rekoru olurdu!`;
+    sub = "Gerçekten bu süreyi yaptıysan bir resmî yarışmaya katılmanın tam zamanı.";
+  } else {
+    const y=beaten.d.getFullYear();
+    msg = `<span class="big">${fmt(t)} sn.</span> ${y} yılında olsan dünya rekortmeni olurdun!`;
+    sub = `${y} yılındaki ${beaten.t.toFixed(2)} saniyelik rekoru (${beaten.n}) geçtin.`;
+  }
+  if(penalty==="+2") sub += " (Süreye 2 saniyelik inceleme cezası eklendi.)";
+  H.innerHTML=msg; S.textContent=sub;
+
+  const ratio=t/CURRENT.t, robots=Math.floor(t/ROBOT);
+  const beatenCount = WR.filter(r=>t<r.t).length;
+  fill(
+    ratio.toFixed(1)+" kat", `Güncel rekordan (${CURRENT.t} sn, ${CURRENT.n}) bu kadar yavaş`,
+    robots.toLocaleString("tr-TR")+" kez", "Aynı sürede rekortmen robot küpü bu kadar kez çözerdi",
+    beatenCount+" / "+WR.length, "Tarihteki tekli dünya rekorlarından geçtiklerin"
+  );
+  const hist=lsGet(); hist.push(+t.toFixed(2)); while(hist.length>12) hist.shift(); lsSet(hist);
+  renderHistory(); drawChart(t);
+  box.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function fill(a,at,b,bt,c,ct){
+  f1.textContent=a; f1t.textContent=at; f2.textContent=b; f2t.textContent=bt; f3.textContent=c; f3t.textContent=ct;
+}
+function renderHistory(){
+  const h=lsGet(), el=document.getElementById("history"); el.innerHTML="";
+  if(!h.length) return;
+  const best=Math.min(...h);
+  const lab=document.createElement("span"); lab.className="chip"; lab.textContent="En iyin: "+fmt(best)+" sn"; lab.classList.add("best"); el.appendChild(lab);
+  h.slice(-5).reverse().forEach(v=>{ const c=document.createElement("span"); c.className="chip"; c.textContent=fmt(v); el.appendChild(c); });
+}
+
+// ===== Grafik =====
+function drawChart(t){
+  const svg=document.getElementById("chart"), W=820, H=300, L=46, R=20, T=20, B=34;
+  const x0=new Date("1981-01-01").getTime(), x1=new Date("2027-06-01").getTime();
+  const ymax = Math.max(25, t?Math.min(t*1.08, 120):25);
+  const X=d=>L+(d-x0)/(x1-x0)*(W-L-R), Y=v=>T+(1-v/ymax)*(H-T-B);
+  let s="";
+  const step = ymax>60?20:ymax>30?10:5;
+  for(let v=0; v<=ymax; v+=step){ s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1E293B"/><text x="${L-8}" y="${Y(v)+4}" fill="#94A3B8" font-size="12" text-anchor="end">${v}</text>`; }
+  for(let y=1985;y<=2025;y+=5){ const d=new Date(y+"-01-01").getTime(); s+=`<text x="${X(d)}" y="${H-10}" fill="#94A3B8" font-size="12" text-anchor="middle">${y}</text>`; }
+  let p=`M${X(WR[0].d.getTime())},${Y(WR[0].t)}`;
+  for(let i=1;i<WR.length;i++){ p+=` H${X(WR[i].d.getTime())} V${Y(WR[i].t)}`; }
+  p+=` H${X(new Date("2026-11-30").getTime())}`;
+  s+=`<path d="${p}" fill="none" stroke="#FFD500" stroke-width="3"/>`;
+  s+=`<text x="${X(WR[0].d.getTime())+6}" y="${Y(22.95)-8}" fill="#F8FAFC" font-size="12">22.95 · 1982</text>`;
+  s+=`<text x="${W-R}" y="${Y(2.51)-8}" fill="#F8FAFC" font-size="12" text-anchor="end">2.51 · 2026</text>`;
+  if(t){
+    const yy=Y(Math.min(t,ymax));
+    s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#3B82F6" stroke-width="2" stroke-dasharray="6 5"/>`;
+    s+=`<rect x="${L+8}" y="${yy-24}" width="118" height="20" rx="5" fill="#3B82F6"/><text x="${L+16}" y="${yy-10}" fill="#F8FAFC" font-size="12" font-weight="700">Sen: ${fmt(t)} sn</text>`;
+    const b=lastBeaten(t);
+    if(b){ s+=`<circle cx="${X(b.d.getTime())}" cy="${Y(b.t)}" r="6" fill="#3B82F6" stroke="#F8FAFC" stroke-width="2"/>`; }
+  }
+  svg.innerHTML=s;
+}
+
+// ===== Paylaş =====
+document.getElementById("shareBtn").addEventListener("click",()=>{
+  const h=lsGet(); if(!h.length) return;
+  const t=h[h.length-1], b=lastBeaten(t);
+  const line = b ? `${b.d.getFullYear()} yılında olsam 3x3 zekâ küpünde dünya rekortmeni olurdum!` : `İlk dünya rekoruna (22.95 sn) biraz daha var!`;
+  const text = `Rekorlara Karşı Sen: ${fmt(t)} sn. ${line} Sen de dene: ${SITE_URL}`;
+  const done=()=>toast("Sonuç kopyalandı, istediğin yere yapıştırabilirsin.");
+  if(navigator.clipboard) navigator.clipboard.writeText(text).then(done,()=>prompt("Kopyala:",text)); else prompt("Kopyala:",text);
+});
+function toast(m){ const el=document.getElementById("toast"); el.textContent=m; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2200); }
+
+document.getElementById("newScramble").addEventListener("click",e=>{ e.stopPropagation(); newScramble(); });
+document.getElementById("resetBtn").addEventListener("click",()=>{ resetToIdle(); });
+inspectToggle.addEventListener("change",()=>{ resetToIdle(); });
+const art=document.getElementById("articleLink"); if(ARTICLE_URL==="#") art.style.display="none"; else art.href=ARTICLE_URL;
+
+newScramble(); setHint(); renderHistory(); drawChart(null);
+</script>
+</body>
+</html>
